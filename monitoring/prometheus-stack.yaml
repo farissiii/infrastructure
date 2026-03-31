@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring-stack
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: 'https://prometheus-community.github.io/helm-charts'
+    chart: kube-prometheus-stack
+    targetRevision: 56.6.2 # Une version stable récente
+    helm:
+      values: |
+        grafana:
+          adminPassword: "admin"
+          service:
+            type: NodePort # Pour accéder à l'interface depuis ton navigateur
+        prometheus:
+          prometheusSpec:
+            retention: 1d # On limite à 1 jour pour économiser ta RAM/Disque
+            resources:
+              requests:
+                memory: "500Mi"
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
